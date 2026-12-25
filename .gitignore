@@ -1,0 +1,10 @@
+node_modules/
+dist/
+__pycache__/
+*.pyc
+.venv/
+data/*
+!data/.gitkeep
+.env
+.pytest_cache/
+frontend/test-results/

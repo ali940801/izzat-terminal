@@ -1,0 +1,15 @@
+# Published on this computer only. Read docs/DEPLOYMENT.md before exposing it to a network.
+services:
+  izzat:
+    build: .
+    ports: ["127.0.0.1:8400:8400"]
+    volumes: ["izzat-data:/data"]
+    env_file: [{ path: .env, required: false }]
+    environment: { IZZAT_HOST: 0.0.0.0, IZZAT_PORT: "8400", IZZAT_DATA: /data }
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+volumes:
+  izzat-data:
