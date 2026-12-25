@@ -112,9 +112,13 @@ def parse_feed(b: bytes, source: str, cat: str, tier: int, by_cik: dict | None =
         k = classify(title, summ)
         tk = entities(title + " " + summ)
         m = re.search(r"\((\d{10})\)", title)
-        if m and by_cik and m.group(1) in by_cik:
-            tk = [by_cik[m.group(1)]]
+        if m and by_cik is not None:        # the filing states who it is: never guess from the name
+            tk = [by_cik[m.group(1)]] if m.group(1) in by_cik else []
         norm = re.sub(r"\W+", "", title.lower())
+        m = re.match(r"([\w/-]+(?: [\w/]+)?) - (.+?) \(\d{10}\) \(.*\)$", title)       # SEC style: "8-K - NAME (0000000000) (Filer)"
+        if m:
+            what = [ITEMS[i][0].capitalize() for i in dict.fromkeys(re.findall(r"Item (\d\.\d\d)", summ)) if i in ITEMS]
+            title = f"{m.group(2)}: {m.group(1)}" + (f", {', '.join(what)}" if what else "")
         out.append({"id": hashlib.sha1((norm + (link if cat == "FILING" else "")).encode()).hexdigest()[:16], "published": _iso(g.get("pubDate") or g.get("updated") or g.get("date") or ""), "detected": now_iso(),
                     "source": source, "tier": tier, "title": title, "url": link, "summary": summ, "tickers": " ".join(tk),
                     "category": k["category"] if k["category"] != "GENERAL" else cat, "direction": k["direction"], "confidence": k["confidence"], "flags": json.dumps(k["flags"])})
@@ -132,6 +136,12 @@ def store(items: list[dict]) -> list[dict]:
 
 def poll(ttl=120) -> dict:
     ciks = {r["cik"]: r["sym"] for r in rows("SELECT cik,sym FROM securities WHERE cik!=''")}
+    try:
+        from .sec import tickers
+        for t, (c, _) in reversed(tickers().items()):
+            ciks.setdefault(c, t)
+    except Unavailable:
+        pass
     entities("")        # build the name index once, before threads start
     def one_(f):
         try:

@@ -36,7 +36,7 @@ Every implemented function is also run by `test_every_screen_answers_honestly`, 
 | Interface | 1 input strip, 1 table, 2 charts |
 | Legitimate sources | SEC EDGAR (public domain) |
 | Complexity | M |
-| Status | Implemented but awaiting verification |
+| Status | Implemented and verified |
 | Testing | Fixture company |
 | Limitations | US XBRL filers since about 2009; company-specific tags can be missed. |
 | Licensed data required | No |
@@ -108,7 +108,7 @@ Every implemented function is also run by `test_every_screen_answers_honestly`, 
 | Interface | 1 input strip, 1 table, 1 chart |
 | Legitimate sources | SEC EDGAR (public domain) |
 | Complexity | M |
-| Status | Implemented but awaiting verification |
+| Status | Implemented and verified |
 | Testing | Fixture company |
 | Limitations | None recorded |
 | Licensed data required | No |
@@ -126,7 +126,7 @@ Every implemented function is also run by `test_every_screen_answers_honestly`, 
 | Interface | 1 table, 2 charts |
 | Legitimate sources | SEC EDGAR (public domain) |
 | Complexity | M |
-| Status | Implemented but awaiting verification |
+| Status | Implemented and verified |
 | Testing | Fixture company |
 | Limitations | None recorded |
 | Licensed data required | No |
@@ -144,7 +144,7 @@ Every implemented function is also run by `test_every_screen_answers_honestly`, 
 | Interface | 1 table, 1 chart |
 | Legitimate sources | SEC EDGAR (public domain) |
 | Complexity | S |
-| Status | Implemented but awaiting verification |
+| Status | Implemented and verified |
 | Testing | Screen test only |
 | Limitations | Per-period totals from filings, not ex-dates. |
 | Licensed data required | No |
@@ -162,7 +162,7 @@ Every implemented function is also run by `test_every_screen_answers_honestly`, 
 | Interface | 2 tables |
 | Legitimate sources | SEC EDGAR (public domain) |
 | Complexity | S |
-| Status | Implemented but awaiting verification |
+| Status | Implemented and verified |
 | Testing | 13F fixture |
 | Limitations | A complete holder list needs the bulk 13F file; use HDS by manager. |
 | Licensed data required | No |
@@ -180,7 +180,7 @@ Every implemented function is also run by `test_every_screen_answers_honestly`, 
 | Interface | 1 input strip, 1 table, 1 figure list |
 | Legitimate sources | SEC EDGAR (public domain) |
 | Complexity | M |
-| Status | Implemented but awaiting verification |
+| Status | Implemented and verified |
 | Testing | 13F fixture |
 | Limitations | Filed up to 45 days after quarter end; excludes shorts and most non-US holdings. |
 | Licensed data required | No |
@@ -198,7 +198,7 @@ Every implemented function is also run by `test_every_screen_answers_honestly`, 
 | Interface | 1 table, 1 figure list |
 | Legitimate sources | SEC EDGAR (public domain) |
 | Complexity | M |
-| Status | Implemented but awaiting verification |
+| Status | Implemented and verified |
 | Testing | Form 4 fixture |
 | Limitations | None recorded |
 | Licensed data required | No |
@@ -234,7 +234,7 @@ Every implemented function is also run by `test_every_screen_answers_honestly`, 
 | Interface | 1 input strip, 1 table |
 | Legitimate sources | SEC EDGAR (public domain) |
 | Complexity | S |
-| Status | Implemented but awaiting verification |
+| Status | Implemented and verified |
 | Testing | Screen test only |
 | Limitations | None recorded |
 | Licensed data required | No |
@@ -676,7 +676,7 @@ Every implemented function is also run by `test_every_screen_answers_honestly`, 
 | Interface | 1 input strip, 2 tables, 2 charts |
 | Legitimate sources | FRED |
 | Complexity | M |
-| Status | Implemented but awaiting verification |
+| Status | Implemented and verified |
 | Testing | FRED fixture |
 | Limitations | None recorded |
 | Licensed data required | No |
@@ -730,7 +730,7 @@ Every implemented function is also run by `test_every_screen_answers_honestly`, 
 | Interface | 4 tables, 1 chart |
 | Legitimate sources | FRED; US Treasury |
 | Complexity | S |
-| Status | Implemented but awaiting verification |
+| Status | Implemented and verified |
 | Testing | FRED fixture |
 | Limitations | None recorded |
 | Licensed data required | No |
@@ -748,7 +748,7 @@ Every implemented function is also run by `test_every_screen_answers_honestly`, 
 | Interface | 1 table, 2 charts |
 | Legitimate sources | US Treasury |
 | Complexity | S |
-| Status | Implemented but awaiting verification |
+| Status | Implemented and verified |
 | Testing | Treasury fixture |
 | Limitations | None recorded |
 | Licensed data required | No |
@@ -766,7 +766,7 @@ Every implemented function is also run by `test_every_screen_answers_honestly`, 
 | Interface | 1 table, 2 charts |
 | Legitimate sources | FRED |
 | Complexity | M |
-| Status | Implemented but awaiting verification |
+| Status | Implemented and verified |
 | Testing | Screen test only |
 | Limitations | None recorded |
 | Licensed data required | No |
@@ -1302,7 +1302,7 @@ Every implemented function is also run by `test_every_screen_answers_honestly`, 
 | Interface | 1 table |
 | Legitimate sources | SEC EDGAR (public domain) |
 | Complexity | S |
-| Status | Implemented but awaiting verification |
+| Status | Implemented and verified |
 | Testing | Screen test only |
 | Limitations | None recorded |
 | Licensed data required | No |

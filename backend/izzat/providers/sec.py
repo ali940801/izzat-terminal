@@ -47,7 +47,7 @@ def submissions(cik: str) -> tuple[dict, Prov]:
 
 # line -> (kind, unit, candidate tags in priority order).  D = duration (flow), I = instant (stock)
 LINES: dict[str, tuple[str, str, list[str]]] = {
-    "Revenue": ("D", "USD", ["RevenueFromContractWithCustomerExcludingAssessedTax", "Revenues", "SalesRevenueNet", "RevenueFromContractWithCustomerIncludingAssessedTax", "RevenuesNetOfInterestExpense"]),
+    "Revenue": ("D", "USD", ["RevenueFromContractWithCustomerExcludingAssessedTax", "Revenues", "SalesRevenueNet", "RegulatedAndUnregulatedOperatingRevenue", "RevenueFromContractWithCustomerIncludingAssessedTax", "RevenuesNetOfInterestExpense"]),
     "Cost of revenue": ("D", "USD", ["CostOfRevenue", "CostOfGoodsAndServicesSold", "CostOfGoodsSold"]),
     "Gross profit": ("D", "USD", ["GrossProfit"]),
     "R&D": ("D", "USD", ["ResearchAndDevelopmentExpense"]),
@@ -71,8 +71,8 @@ LINES: dict[str, tuple[str, str, list[str]]] = {
     "Total assets": ("I", "USD", ["Assets"]),
     "Payables": ("I", "USD", ["AccountsPayableCurrent"]),
     "Current liabilities": ("I", "USD", ["LiabilitiesCurrent"]),
-    "Current debt": ("I", "USD", ["LongTermDebtCurrent", "DebtCurrent"]),
-    "Long-term debt": ("I", "USD", ["LongTermDebtNoncurrent", "LongTermDebt"]),
+    "Current debt": ("I", "USD", ["DebtCurrent", "LongTermDebtCurrent", "LongTermDebtAndCapitalLeaseObligationsCurrent"]),
+    "Long-term debt": ("I", "USD", ["LongTermDebtNoncurrent", "LongTermDebtAndCapitalLeaseObligations", "LongTermNotesAndLoans", "LongTermNotesPayable", "LongTermDebt"]),
     "Total liabilities": ("I", "USD", ["Liabilities"]),
     "Equity": ("I", "USD", ["StockholdersEquity", "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"]),
     "Operating cash flow": ("D", "USD", ["NetCashProvidedByUsedInOperatingActivities", "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations"]),
@@ -94,6 +94,9 @@ def _d(s):
     return date.fromisoformat(s)
 
 
+FULL_REVENUE = {"RevenueFromContractWithCustomerExcludingAssessedTax", "Revenues", "SalesRevenueNet", "RegulatedAndUnregulatedOperatingRevenue"}
+
+
 def normalise(facts: dict, asof: str | None = None, original: bool = False) -> dict:
     """Company facts -> {'A','Q','T'} -> period end -> line -> value.
 
@@ -106,12 +109,15 @@ def normalise(facts: dict, asof: str | None = None, original: bool = False) -> d
         per: dict[tuple[str, str], dict] = {}
         for tag in tags:
             for x in gaap.get(tag, {}).get("units", {}).get(unit, []):
-                if asof and x["filed"] > asof:
+                if asof and x["filed"] > asof or kind == "D" and not x.get("start"):      # some filers tag a dated amount as a period
                     continue
                 k = (x.get("start", ""), x["end"])
                 cur = per.get(k)
                 if cur is None:
                     per[k] = {**x, "tag": tag}
+                elif line == "Revenue" and tag in FULL_REVENUE and cur["tag"] in FULL_REVENUE and cur["tag"] != tag:
+                    if x["val"] > cur["val"]:       # contract revenue can be a part of the total: keep the total
+                        per[k] = {**x, "tag": tag}
                 elif cur["tag"] == tag and (x["filed"] < cur["filed"] if original else x["filed"] >= cur["filed"]):
                     per[k] = {**x, "tag": tag}
         if not per:
@@ -119,7 +125,10 @@ def normalise(facts: dict, asof: str | None = None, original: bool = False) -> d
         out["tags"][line] = sorted({v["tag"] for v in per.values()})
         if kind == "I":
             for (_, e), x in per.items():
-                out["Q"].setdefault(e, {})[line] = x["val"]
+                v = x["val"]
+                if x["tag"] == "LongTermDebt":          # this tag includes the current portion, held on its own line
+                    v -= out["Q"].get(e, {}).get("Current debt", 0)
+                out["Q"].setdefault(e, {})[line] = v
                 out["filed"][e] = min(out["filed"].get(e, "9"), x["filed"])
             continue
         spans: dict[str, dict[int, tuple[float, str]]] = {}
@@ -131,6 +140,8 @@ def normalise(facts: dict, asof: str | None = None, original: bool = False) -> d
                 out["filed"][e] = min(out["filed"].get(e, "9"), x["filed"])
         additive = unit == "USD"
         for e, m in spans.items():
+            if additive and 3 in m and 12 in m and m[12][0] and abs(m[3][0] / m[12][0] - 1) < 1e-3:      # full-year figure filed under a three-month period
+                del m[3]
             if 12 in m:
                 out["A"].setdefault(e, {})[line] = m[12][0]
             if 3 in m:
@@ -230,6 +241,18 @@ def ratios(v: dict, prev: dict | None = None, ann: float = 1) -> dict:
 _facts_cache: dict = {}
 
 
+# A reorganised company gets a new SEC number; its history stays under the old one.
+PREDECESSOR = {"0002115436": "0000034088"}      # ExxonMobil Holdings Corporation <- Exxon Mobil Corporation
+
+
+def merge(new: dict, old: dict) -> None:
+    g = new.setdefault("facts", {}).setdefault("us-gaap", {})
+    for tag, v in old.get("facts", {}).get("us-gaap", {}).items():
+        for unit, xs in v["units"].items():
+            u = g.setdefault(tag, {"units": {}})["units"]
+            u[unit] = xs + u.get(unit, [])
+
+
 def company(cik: str, asof=None, original=False) -> tuple[dict, Prov]:
     url = f"https://data.sec.gov/api/xbrl/companyfacts/CIK{int(cik):010d}.json"
     b, at, st = _get(url, 21600)
@@ -237,7 +260,10 @@ def company(cik: str, asof=None, original=False) -> tuple[dict, Prov]:
     if k not in _facts_cache:
         if len(_facts_cache) > 40:
             _facts_cache.clear()
-        _facts_cache[k] = normalise(json.loads(b), asof, original)
+        f = json.loads(b)
+        if cik in PREDECESSOR:
+            merge(f, json.loads(_get(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{PREDECESSOR[cik]}.json", 86400)[0]))
+        _facts_cache[k] = normalise(f, asof, original)
     n = _facts_cache[k]
     return n, _prov(at, st, max(n["Q"], default=""), url, "XBRL company facts; Q4 derived as FY less nine months")
 

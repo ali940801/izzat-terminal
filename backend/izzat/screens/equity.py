@@ -457,14 +457,14 @@ def ma(s, p, u):
 def current_filings(forms):
     from ..providers import news
     from ..providers.http import fetch
-    out = []
+    out, ck = [], {c: t for t, (c, _) in reversed(SEC.tickers().items())}
     for f in forms:
         b, at, _ = fetch("sec", f"https://www.sec.gov/cgi-bin/browse-edgar?action=getcurrent&type={f.replace(' ', '+')}&count=40&output=atom", 600, SEC._hdr())
-        out += news.parse_feed(b, "SEC", "FILING", 1)
+        out += news.parse_feed(b, "SEC", "FILING", 1, ck)
     return sorted(out, key=lambda x: x["published"], reverse=True), SEC._prov(at, False)
 
 
 @screen("IPO")
 def ipo(s, p, u):
     r, pr = current_filings(["S-1", "F-1", "424B4"])
-    return doc('"t" 1fr / 1fr', [table("t", "Registrations and priced offerings", [col("published", "Filed", "s", 26), col("title", "Filing", "s"), col("url", "Doc", "link", 5)], r)], [pr], ["424B4 marks a priced offering; S-1 and F-1 are registrations and may include resales. Offer prices are in the documents."])
+    return doc('"t" 1fr / 1fr', [table("t", "Registrations and priced offerings", [col("when", "Filed (UTC)", "s", 17), col("tickers", "Ticker", "s", 8), col("title", "Filing", "s"), col("url", "Doc", "link", 5)], [{**x, "when": x["published"][:16].replace("T", " ")} for x in r])], [pr], ["424B4 marks a priced offering; S-1 and F-1 are registrations and may include resales. Offer prices are in the documents."])

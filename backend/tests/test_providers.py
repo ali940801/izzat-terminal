@@ -29,7 +29,7 @@ def net(monkeypatch):
     return routes, calls
 
 
-from tests_fixture import FACTS
+from tests_fixture import FACTS, x
 
 
 def test_xbrl_normalisation():
@@ -42,6 +42,19 @@ def test_xbrl_normalisation():
     assert n["A"]["2024-12-31"]["Free cash flow"] == 50 and n["A"]["2024-12-31"]["Total assets"] == 1000
     assert "Diluted EPS" not in n["Q"]["2024-12-31"]                          # per-share figures are never derived by subtraction
     assert n["T"]["2025-03-31"]["Revenue"] == 110 + 120 + 130 + 150
+
+
+def test_filer_quirks():
+    U = lambda *xs: {"units": {"USD": list(xs)}}
+    f = lambda **t: sec.normalise({"facts": {"us-gaap": t}})
+    y = ("2024-01-01", "2024-12-31")
+    n = f(Revenues=U(x("2024-10-01", y[1], 400, "2025-02-01"), x(*y, 400, "2025-02-01")), SalesRevenueNet=U(x("2024-01-01", "2024-09-30", 290, "2024-11-01")))
+    assert n["Q"][y[1]]["Revenue"] == 110                                    # annual figure mislabelled as a quarter
+    n = f(RevenueFromContractWithCustomerExcludingAssessedTax=U(x(*y, 70, "2025-02-01")), Revenues=U(x(*y, 100, "2025-02-01")))
+    assert n["A"][y[1]]["Revenue"] == 100                                    # part of revenue never replaces the total
+    n = f(Revenues=U(x(*y, 100, "2025-02-01")), LongTermDebt=U(x("", y[1], 50, "2025-02-01")), LongTermDebtCurrent=U(x("", y[1], 8, "2025-02-01")))
+    assert n["A"][y[1]]["Total debt"] == 50                                  # current portion counted once
+    assert f(Revenues=U(x("", y[1], 5, "2025-02-01")))["A"] == {}            # flow without a start date is ignored
 
 
 def test_form4_and_13f():
@@ -73,6 +86,13 @@ def test_feed_parsing_is_safe_and_deduplicated():
     assert len(news.store(r)) == 1 and news.store(r) == []
     with pytest.raises(Exception):
         news.parse_feed(b'<!DOCTYPE a [<!ENTITY x "y">]><rss><item><title>&x;</title></item></rss>', "T", "FDA", 1)
+
+
+def test_sec_stream_titles_and_tickers():
+    f = b"""<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>8-K - TESTCO, INC. (0001234567) (Filer)</title><link href="https://www.sec.gov/x"/><summary type="html">Item 3.01: Notice of Delisting</summary><updated>2025-01-02T10:00:00-05:00</updated></entry></feed>"""
+    r = news.parse_feed(f, "SEC 8-K stream", "FILING", 1, {"0001234567": "TST"})[0]
+    assert (r["title"], r["tickers"], r["category"], r["direction"]) == ("TESTCO, INC.: 8-K, Delisting notice", "TST", "DELISTING NOTICE", "-")
+    assert news.parse_feed(f.replace(b"TESTCO, INC.", b"BlackRock Private Fund"), "S", "FILING", 1, {})[0]["tickers"] == ""
 
 
 @pytest.mark.parametrize("t,cat,d", [("Acme files for Chapter 11 bankruptcy", "BANKRUPTCY", "-"), ("Acme announces proposed public offering of common stock", "DILUTION", "-"), ("Acme raises full-year guidance", "GUIDANCE", "+"),
