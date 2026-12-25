@@ -4,6 +4,7 @@ from __future__ import annotations
 import io
 import json
 import re
+import time
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
@@ -43,7 +44,22 @@ def listing(prefix: str, ttl=21600) -> list[str]:
     return re.findall(r"<(?:Prefix|Key)>([^<]+)</(?:Prefix|Key)>", body.decode())
 
 
+_arch: dict = {}
+
+
 def archive(sym: str, iv: str, start: date, end: date, market: str = "spot") -> np.ndarray:
+    """Archive files are published once a day, so an assembled window is reused for five minutes."""
+    k = (sym, iv, start, end, market)
+    t, a = _arch.get(k, (0, None))
+    if a is None or time.monotonic() - t > 300:
+        a = _assemble(*k)
+        if len(_arch) > 40:
+            _arch.clear()
+        _arch[k] = (time.monotonic(), a)
+    return a.copy()
+
+
+def _assemble(sym: str, iv: str, start: date, end: date, market: str) -> np.ndarray:
     pre = f"data/{market}/monthly/klines/{sym}/{iv}/"
     have = sorted(set(re.findall(r"-(\d{4}-\d{2})\.zip$", "\n".join(k for k in listing(pre) if k.endswith(".zip")), re.M)))
     if not have and market == "spot":
