@@ -25,7 +25,7 @@ docker compose up --build
 Then open <http://127.0.0.1:8400>. Type `HELP`, or `MENU` for every function.
 
 ## What works without any key
-Crypto prices and backtests, FX, oil, gas and gold, S&P 500 company fundamentals and screening, SEC filings, Treasury curves, bond, swap, CDS and option calculators, portfolio and risk, paper trading, alerts, notes, reports, Excel export.
+US share charts (TradingView, about 15 minutes delayed), supplier and customer maps, market headlines. Crypto prices and backtests, FX, oil, gas and gold, S&P 500 company fundamentals and screening, SEC filings, Treasury curves, bond, swap, CDS and option calculators, portfolio and risk, paper trading, alerts, notes, reports, Excel export.
 
 ## What needs something from you
 | To get | Do this |

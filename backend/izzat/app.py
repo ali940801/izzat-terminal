@@ -157,7 +157,7 @@ async def guard(req: Request, nxt):
     t0 = time.perf_counter()
     r = await nxt(req)
     r.headers.update({"X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer", "Server-Timing": f"app;dur={(time.perf_counter() - t0) * 1000:.0f}",
-                      "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src data:" if p.startswith("/api/report") else "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ws: wss:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"})
+                      "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src data:" if p.startswith("/api/report") else "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ws: wss:; frame-src https://www.tradingview-widget.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"})
     if p.startswith("/api"):
         r.headers["Cache-Control"] = "no-store"
     return r
@@ -272,7 +272,13 @@ def bars(sec: str, iv: str = "1d", days: int = 730, ind: str = "", vs: str = "",
         days = min(days, {"1m": 14, "5m": 60, "15m": 180, "1h": 730, "4h": 2000}.get(iv, 60))
     e = datetime.now(timezone.utc).date()
     warm = 300 if iv == "1d" and agg == "" else 0
-    a, p = market.bars(s, iv, e - timedelta(days=days + warm))
+    try:
+        a, p = market.bars(s, iv, e - timedelta(days=days + warm))
+    except Unavailable as x:
+        tv = market.tv_symbol(s)
+        if not tv:
+            raise
+        return {"unavailable": {"reason": x.reason, "remedy": x.remedy, "kind": x.kind}, "tv": tv}
     if agg in ("W", "M"):
         import numpy as np
         k = [(lambda d: (d.isocalendar()[:2] if agg == "W" else (d.year, d.month)))(datetime.fromtimestamp(t / 1000, timezone.utc)) for t in a[:, 0]]

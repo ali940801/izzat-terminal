@@ -4,13 +4,14 @@ Run on 2026-12-25, Linux x86-64, Python 3.13, 4 CPUs.
 
 | Suite | Result |
 |---|---|
-| `pytest tests` | 159 passed |
-| `node e2e/run.cjs` | 18 of 18 passed |
+| `pytest tests` | 177 passed |
+| `node e2e/run.cjs` | 20 of 20 passed |
 | TypeScript check and build | Clean; script 87 kB compressed |
 | `npm audit`, `pip-audit` | No known vulnerabilities |
 | `start.sh` from a fresh clone | Answering 14 s after launch |
 | Docker | Image built and ran read-only, unprivileged, without capabilities. The build here needed this sandbox's proxy certificate added to a temporary copy of the Dockerfile |
-| `start.bat`, macOS, GitHub Actions | **Not run**: no such machine here |
+| macOS, Safari | Started with `start.sh` by the user on a MacBook Air with version 0.1.0; live Binance quote shown. No automated run |
+| `start.bat`, GitHub Actions | **Not run**: no such machine here |
 
 ## What the tests check
 - **Against published or independent results**: bonds, day counts, swaps, CDS and options against QuantLib; a textbook option example; higher Greeks by finite difference; Gordon growth and residual income identities; closed-form portfolio weights.

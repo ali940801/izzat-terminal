@@ -3,6 +3,7 @@
 | Source | Terms as understood | How the program complies |
 |---|---|---|
 | SEC EDGAR, US Treasury, BLS, BEA, Fed, FDA | US government works | Source named on screen; SEC request rate kept below its limit |
+| TradingView widgets | Free embed; attribution stays; data cannot be exported | Shown unmodified in a sandboxed frame with the attribution link. Nothing is read out of it. The browser sends the ticker to TradingView |
 | FRED | Terms prohibit storing or caching; some series belong to third parties | Memory only, never written to disk. Export and publication of third-party series is your responsibility |
 | datahub datasets | Open data, mostly PDDL | Source and date shown |
 | Binance, Deribit | Exchange API terms | Personal use; no redistribution |

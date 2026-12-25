@@ -209,17 +209,17 @@ Every implemented function is also run by `test_every_screen_answers_honestly`, 
 | Field | |
 |---|---|
 | Mnemonic | `SPLC` |
-| Purpose | Customer and supplier relationships. |
+| Purpose | Map of customers and suppliers, each line backed by a sentence in an annual report. |
 | Asset classes | Equity (needs a security) |
-| Data required | - |
+| Data required | sec |
 | Calculations | Presentation and sorting only |
-| Interface | Interactive canvas chart |
-| Legitimate sources | - |
-| Complexity | S |
-| Status | Requires licensed data |
+| Interface | 1 table |
+| Legitimate sources | SEC EDGAR (public domain) |
+| Complexity | M |
+| Status | Implemented but awaiting verification |
 | Testing | Screen test only |
-| Limitations | Relationship data is proprietary. FIL full-text search of 10-K concentration disclosures is the public route. |
-| Licensed data required | Yes |
+| Limitations | Only relationships that a US annual report names. Private and most foreign companies are absent. |
+| Licensed data required | No |
 | Source | Public university and library guides, see RESEARCH_LOG.md |
 
 ### FIL: Filings browser
@@ -559,12 +559,12 @@ Every implemented function is also run by `test_every_screen_answers_honestly`, 
 | Field | |
 |---|---|
 | Mnemonic | `CN` |
-| Purpose | Filings and matched feed items for one issuer. |
+| Purpose | Filings and current headlines for one issuer. |
 | Asset classes | Equity (needs a security) |
-| Data required | sec, rss |
+| Data required | sec, tradingview |
 | Calculations | Presentation and sorting only |
-| Interface | 2 tables |
-| Legitimate sources | SEC EDGAR (public domain); Official agency feeds |
+| Interface | 3 tables |
+| Legitimate sources | SEC EDGAR (public domain); tradingview |
 | Complexity | S |
 | Status | Implemented but awaiting verification |
 | Testing | RSS fixture |

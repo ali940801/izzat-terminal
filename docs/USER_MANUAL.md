@@ -28,3 +28,9 @@ Fills are simulated. If the last price is old, a market order waits rather than 
 
 ## Several people
 Creating the first user in `SET` turns sign-in on and gives that user the existing data.
+
+## Supplier and customer map
+`AAPL SPLC`. Suppliers are on the left, customers on the right. Point at a company to read the sentence behind its line; click it to open that company's own map; F3 or ◂ goes back. A thicker line is a larger stated share of the seller's sales. Large customers a report does not name are listed as Unnamed in the table. About 2 lines in 10 are misread, so check the sentence.
+
+## Share charts and news without a key
+`PLTR GP` for daily, `PLTR GIP` for intraday. `TOP` for the market, `PLTR CN` for one company, `N` to search what the terminal has collected.

@@ -78,6 +78,14 @@ def ensure_master():
         build_master()
 
 
+def tv_symbol(s: Sec) -> str:
+    """Name of a US share on TradingView's free widgets; empty for anything else."""
+    if s.cls not in ("EQUITY", "ETF") or s.ccy != "USD":
+        return ""
+    v = {"NASDAQ": "NASDAQ:", "NYSE": "NYSE:"}.get(s.exch.upper(), "")      # other venues: the widget finds the bare ticker itself
+    return v + s.sym.replace("-", ".")
+
+
 def resolve(text: str) -> Sec:
     t = " ".join(text.upper().replace("/", "").split())
     t = {"AAPL US": "AAPL US EQUITY"}.get(t, t)

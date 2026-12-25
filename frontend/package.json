@@ -1,7 +1,7 @@
 {
   "name": "izzat-terminal",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": { "dev": "vite", "build": "tsc --noEmit && vite build", "test:e2e": "node ../e2e/run.cjs" },
   "dependencies": { "@fontsource/ibm-plex-mono": "^5.1.0", "react": "^19.0.0", "react-dom": "^19.0.0" },

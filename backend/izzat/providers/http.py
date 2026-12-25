@@ -79,6 +79,7 @@ P: dict[str, Provider] = {p.name: p for p in [
              license="FRED API terms: no caching", terms="https://fred.stlouisfed.org/docs/api/terms_of_use.html", coverage="Release calendar, ALFRED vintages"),
     Provider("treasury", "US Treasury", 2, license="US public domain", terms="https://home.treasury.gov", coverage="Daily par yield curve"),
     Provider("rss", "Official RSS feeds", 2, license="Agency feeds; headline and link only", coverage="Fed, SEC, ECB, BoE, FDA, BLS, BEA press releases"),
+    Provider("tradingview", "TradingView widgets (in your browser)", 1, license="Free embed; attribution must stay visible", terms="https://www.tradingview.com/widget-docs/", coverage="US share charts, 15 min delayed, and headlines. Display only"),
     Provider("alpaca", "Alpaca market data", 3, key="ALPACA_KEY_ID+ALPACA_SECRET_KEY", signup="https://alpaca.markets", license="Personal use; free tier is the IEX feed",
              terms="https://alpaca.markets/disclosures", coverage="US equity/ETF bars, 1m to 1d"),
     Provider("twelvedata", "Twelve Data", 0.13, key="TWELVEDATA_API_KEY", signup="https://twelvedata.com", daily=800, license="Personal use on free tier",
@@ -100,7 +101,7 @@ def _redact(url: str) -> str:
     return re.sub(r"(?i)((?:api_?key|token|apikey)=)[^&]+", r"\1***", url)
 
 
-def fetch(prov: str, url: str, ttl: float, headers: dict | None = None, cache_key: str | None = None) -> tuple[bytes, float, bool]:
+def fetch(prov: str, url: str, ttl: float, headers: dict | None = None, cache_key: str | None = None, store: bool = True) -> tuple[bytes, float, bool]:
     """Return (body, fetched_at, stale). ttl=inf marks immutable content. Falls back to an aged copy if the source is down."""
     p = P[prov]
     key = prov + "|" + _redact(cache_key or url)
@@ -137,6 +138,8 @@ def fetch(prov: str, url: str, ttl: float, headers: dict | None = None, cache_ke
                 p.ok += 1
                 p.consecutive, p.last_ok = 0, time.time()
                 body = r.content
+                if not store:       # large documents that are read once and reduced to a few sentences
+                    return body, time.time(), False
                 if p.persist:
                     db().execute("INSERT OR REPLACE INTO http_cache VALUES(?,?,?,?,?)", (key, prov, _redact(url), body, time.time()))
                 if not p.persist or (len(body) < 2_000_000 and ttl != float("inf")):

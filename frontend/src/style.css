@@ -54,3 +54,10 @@ td{padding:0 6px;white-space:nowrap;height:calc(17px*var(--k,1));border-bottom:1
 .login{width:300px;margin:18vh auto;display:grid;gap:8px}.login h1{color:var(--amber);letter-spacing:.14em;font-size:20px}.login h1 span{color:var(--teal);font-weight:400;margin-left:.4em}.login label{display:grid;color:var(--sand)}
 @container (max-width:620px){.fnm{display:none}}
 @media print{body{overflow:visible}.deck,.tape,.toasts{display:none}}
+
+.embed{flex:1;min-height:0;height:100%;display:flex;flex-direction:column}.embed iframe{color-scheme:light;flex:1;min-height:0;width:100%;border:0;background:var(--bg)}.embed a{padding:1px 6px;color:#6cc4be}.tvn{margin:0;padding:1px 6px 3px;color:var(--dim)}
+.graph{height:100%;display:flex;flex-direction:column;min-height:0}.graph .map{flex:1;min-height:0;position:relative;overflow:hidden}.graph svg{position:absolute;inset:0;display:block}.graph text{font-size:var(--fs);fill:var(--ink);pointer-events:none}
+.graph .gh{fill:var(--dim)}.graph .ln{fill:none;opacity:.55}.graph .ln.l{stroke:#c98a2b}.graph .ln.r{stroke:#2ea6a0}.graph .ln.on{opacity:1}.graph .ln.off{opacity:.16}
+.graph .ctr{fill:#1a1408;stroke:var(--amber)}.graph .cs{font-weight:600;fill:var(--amber);font-size:calc(var(--fs)*1.25)}.graph .cn{fill:var(--sand)}
+.graph .nd{cursor:pointer;outline:none}.graph .nd.na{cursor:default}.graph .nd rect{fill:#0d0f10;stroke:#33383b}.graph .nd.l .ns{fill:var(--amber)}.graph .nd.r .ns{fill:#5cc9c2}.graph .ns{font-weight:600}.graph .nd.on rect{fill:var(--sel);stroke:var(--amber)}.graph .nd.r.on rect{fill:var(--teald);stroke:var(--teal)}.graph .sh{fill:var(--dim)}
+.graph .why{height:3.3em;flex:none;overflow:auto;padding:3px 8px;border-top:1px solid var(--line)}.graph .why b{color:var(--amber);font-weight:600}.graph .why a{color:#6cc4be}

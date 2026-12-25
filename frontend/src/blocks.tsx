@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { fmt, type Block, type Col, type Field, type Row } from './api'
-import { Chart, scale } from './chart'
+import { Chart, scale, useSize } from './chart'
 
 type Ctx = { go: (cmd: string) => void; act: (post: string, body: object) => Promise<any>; rerun: (p: Record<string, any>) => void; fn: string }
 export const fill = (t: string, r: Row) => t.replace(/\{(\w+)\}/g, (_, k) => String(r[k] ?? ''))
@@ -72,7 +72,33 @@ export function Form({ b, x, onSave }: { b: Block; x: Ctx; onSave: (v: any) => v
   </form>
 }
 
+export function Embed({ kind, symbol, iv = 'D' }: { kind: 'advanced-chart' | 'timeline'; symbol: string; iv?: string }) {
+  const cfg = kind === 'timeline' ? { feedMode: symbol ? 'symbol' : 'market', ...(symbol ? { symbol } : { market: 'stock' }), colorTheme: 'dark', isTransparent: false, displayMode: 'adaptive', width: '100%', height: '100%', locale: 'en' }
+    : { symbol, interval: iv, range: iv === 'D' ? '12M' : '5D', timezone: 'America/New_York', theme: 'dark', style: '1', autosize: true, allow_symbol_change: false, backgroundColor: '#060708', gridColor: '#1b1e20', width: '100%', height: '100%', hide_side_toolbar: false }
+  return <div className="embed"><iframe title={`TradingView ${kind === 'timeline' ? 'headlines' : 'chart'} for ${symbol || 'the stock market'}`} src={`https://www.tradingview-widget.com/embed-widget/${kind}/?${kind === 'timeline' ? symbol ? `symbol=${encodeURIComponent(symbol)}&` : 'market=stock&' : ''}locale=en#${encodeURIComponent(JSON.stringify(cfg))}`} sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" />
+    <a href={symbol ? `https://www.tradingview.com/symbols/${symbol.replace(':', '-')}/` : 'https://www.tradingview.com/news/'} target="_blank" rel="noopener noreferrer">{symbol ? symbol.split(':').pop() : 'Market'} {kind === 'timeline' ? 'news' : 'chart'} by TradingView</a></div>
+}
+
+type Node = { name: string; sym: string; share: number | null; quote: string; by: string; filed: string; form: string; cmd: string; url: string }
+function Graph({ b, x }: { b: Block; x: Ctx }) {
+  const [box, sz] = useSize<HTMLDivElement>(), [on, setOn] = useState<string>(''), k = scale()
+  const rh = 25 * k, top = 26 * k, room = Math.max(3, Math.floor((sz.h - top - 6) / rh)), nw = Math.min(230 * k, sz.w * .31), cw = Math.min(170 * k, sz.w * .24), cy = top + (sz.h - top) / 2
+  const lay = (l: Node[], s: 'L' | 'R') => { const v = l.slice(0, room), gap = Math.min(rh * 1.7, (sz.h - top - 6) / Math.max(1, v.length)); return v.map((n, i) => ({ n, s, id: s + i, y: cy + (i - (v.length - 1) / 2) * gap })) }
+  const all = [...lay(b.left, 'L'), ...lay(b.right, 'R')], cur = all.find(a => a.id === on), cl = (sz.w - cw) / 2, cr = cl + cw
+  const cut = (t: string, w: number) => { const m = Math.max(3, Math.floor(w / (7 * k))); return t.length > m ? t.slice(0, m - 1) + '…' : t }
+  const head = (t: string, l: Node[], shown: number) => l.length ? `${t} ${l.length > shown ? `(${shown} of ${l.length}, rest below)` : `(${l.length})`}` : `${t}: none named`
+  return <div className="graph"><div className="map" ref={box}>{sz.w > 0 && <svg width={sz.w} height={sz.h} role="group" aria-label={b.title}>
+    <text className="gh l" x={6} y={15 * k}>{head('SUPPLIERS', b.left, all.filter(a => a.s === 'L').length)}</text><text className="gh r" x={sz.w - 6} y={15 * k} textAnchor="end">{head('CUSTOMERS', b.right, all.filter(a => a.s === 'R').length)}</text>
+    {all.map(({ n, s, id, y }) => { const x0 = s === 'L' ? nw + 6 : cr, x1 = s === 'L' ? cl : sz.w - nw - 6, m = (x0 + x1) / 2; return <path key={id} className={'ln ' + s.toLowerCase() + (on === id ? ' on' : on ? ' off' : '')} strokeWidth={1.2 + 7 * (n.share || 0)} d={s === 'L' ? `M${x0},${y} C${m},${y} ${m},${cy} ${x1},${cy}` : `M${x0},${cy} C${m},${cy} ${m},${y} ${x1},${y}`} /> })}
+    <rect className="ctr" x={cl} y={cy - 24 * k} width={cw} height={48 * k} /><text className="cs" x={sz.w / 2} y={cy - 3 * k} textAnchor="middle">{b.centre.sym}</text><text className="cn" x={sz.w / 2} y={cy + 14 * k} textAnchor="middle">{cut(b.centre.name, cw - 10)}</text>
+    {all.map(({ n, s, id, y }) => { const nx = s === 'L' ? 6 : sz.w - nw - 6, go = () => n.cmd ? x.go(n.cmd) : setOn(id), sh = n.share ? fmt(n.share, 'pct1') : ''
+      return <g key={id} className={'nd ' + s.toLowerCase() + (on === id ? ' on' : '') + (n.cmd ? '' : ' na')} tabIndex={0} role="button" aria-label={`${n.name}, ${s === 'L' ? 'supplier' : 'customer'}${sh ? ', ' + sh + ' of the seller’s sales' : ''}. ${n.cmd ? 'Open its map' : ''}`} onPointerEnter={() => setOn(id)} onFocus={() => setOn(id)} onClick={go} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); go() } }}>
+        <rect x={nx} y={y - 10.5 * k} width={nw} height={21 * k} /><text x={nx + 6} y={y + 4 * k}><tspan className="ns">{n.sym || '–'}</tspan><tspan dx={6}>{cut(n.name, nw - 24 - (n.sym.length + sh.length + 2) * 7 * k)}</tspan></text>{sh && <text className="sh" x={nx + nw - 6} y={y + 4 * k} textAnchor="end">{sh}</text>}</g> })}
+  </svg>}</div>
+    <div className="why" aria-live="polite">{cur ? <><b>{cur.n.by}</b> wrote in its annual report ({cur.n.filed}): “{cur.n.quote}” {safeUrl(cur.n.url) && <a href={cur.n.url} target="_blank" rel="noopener noreferrer">open filing</a>}</> : <span className="dim">Point at a company to see the sentence behind its line. Click it to open its own map; ◂ goes back. Thicker lines are a larger stated share of the seller’s sales.</span>}</div></div>
+}
+
 export function BlockView({ b, x, onSave }: { b: Block; x: Ctx; onSave: (v: any) => void }) {
   return <section className={'blk t-' + b.type} style={{ gridArea: b.area }}>{b.title && <h3>{b.title}</h3>}
-    {b.type === 'table' ? <Table b={b} x={x} /> : b.type === 'kv' ? <KV b={b} /> : b.type === 'chart' ? <Chart b={b} /> : b.type === 'heat' ? <Heat b={b} /> : b.type === 'form' ? <Form b={b} x={x} onSave={onSave} /> : <pre className="text" tabIndex={0}>{b.body}</pre>}</section>
+    {b.type === 'table' ? <Table b={b} x={x} /> : b.type === 'kv' ? <KV b={b} /> : b.type === 'chart' ? <Chart b={b} /> : b.type === 'graph' ? <Graph b={b} x={x} /> : b.type === 'embed' ? <Embed kind={b.kind} symbol={b.symbol} /> : b.type === 'heat' ? <Heat b={b} /> : b.type === 'form' ? <Form b={b} x={x} onSave={onSave} /> : <pre className="text" tabIndex={0}>{b.body}</pre>}</section>
 }

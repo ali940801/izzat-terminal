@@ -5,11 +5,12 @@ import json
 import re
 from datetime import datetime, timedelta, timezone
 from html import escape
+from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
 from ..commands import parse
 from ..core import SECRET_NAMES, BadInput, Unavailable, db, kv_get, now_iso, one, rows, secret
-from ..providers import http, market, news, sec as SEC
+from ..providers import http, market, news, sec as SEC, supply
 from ..registry import BACKLOG, FNS, STATUS, parity
 from . import screener
 from .equity import cik_of, soft, today
@@ -30,6 +31,7 @@ def _status(res):
     return [f"Feeds not answering: {', '.join(bad)}"] if bad else []
 
 
+TVN = Prov("TradingView news widget", "LIVE", note="Shown by TradingView, not stored here. Your browser asks TradingView for it.")
 RSS = Prov("Official feeds", "LIVE", note="Headline, issuer and link; text stays at the source")
 
 
@@ -42,7 +44,7 @@ def top(s, p, u):
     x = _news("WHERE " + src if src else "")
     if not x:
         raise Unavailable("No headlines: none of the official feeds answered", "Check DATA for each feed's state.", "outage")
-    return doc('"f" auto "t" 1fr / 1fr', [form("f", "", [field("cat", "Topic", c, "tabs", cats)]), table("t", f"{len(x)} items, newest first (UTC)", NC, x, numbered=True)], [RSS], _status(r))
+    return doc('"f" auto "m" 3fr "t" 2fr / 1fr', [form("f", "", [field("cat", "Topic", c, "tabs", cats)]), embed("m", "Stock market headlines", "timeline", ""), table("t", f"Filings and agency releases: {len(x)}, newest first (UTC)", NC, x, numbered=True)], [RSS, TVN], _status(r))
 
 
 @screen("N")
@@ -64,9 +66,14 @@ def cn(s, p, u):
     f = []
     if j:
         f = [{"published": y["accepted"][:16].replace("T", " "), "form": y["form"], "title": ", ".join(news.ITEMS[i][0].title() for i in y["items"].split(",") if i in news.ITEMS) or y["desc"], "url": y["url"]} for y in j[0]["list"] if y["form"] not in ("4", "3", "144")][:150]
-    if not x and not f:
+    tv = market.tv_symbol(s)
+    if not x and not f and not tv:
         raise Unavailable(f"No news source answered for {s.sym}", "; ".join(w), "outage")
-    return doc('"a" 1fr "b" 1fr / 1fr', [table("a", f"{s.name}: filings", [col("published", "Accepted", "s", 17), col("form", "Form", "s", 10), col("title", "Content", "s"), col("url", "Read", "link", 5)], f), table("b", "Matched headlines", NC, x)], [RSS] + ([j[1]] if j else []), w)
+    q = quote(supply.short(s.name))
+    more = [{"t": t, "url": a} for t, a in ((f"Google News: every current headline about {supply.short(s.name)}", f"https://news.google.com/search?q=%22{q}%22%20stock"), (f"Yahoo Finance: {s.sym} news", f"https://finance.yahoo.com/quote/{s.sym.replace('.', '-')}/news"))]
+    b = [embed("b", "Main stories", "timeline", tv) if tv else table("b", "Matched headlines", NC, x), table("m", "All headlines, opened at the publisher", [col("t", "Where", "s"), col("url", "Open", "link", 5)], more),
+         table("a", f"{s.name}: filings", [col("published", "Accepted", "s", 17), col("form", "Form", "s", 10), col("title", "Content", "s"), col("url", "Read", "link", 5)], f)]
+    return doc('"b" 3fr "m" 6.4em "a" 2fr / 1fr', b, [RSS] + ([j[1]] if j else []) + ([TVN] if tv else []), w)
 
 
 @screen("CATS")

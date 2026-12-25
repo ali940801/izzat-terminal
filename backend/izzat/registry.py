@@ -39,7 +39,7 @@ _R = [
     ("OWN", "Ownership", "EQUITY", 1, E_, "V", "sec", "Insider holdings plus 13D and 13G filers.", "A complete holder list needs the bulk 13F file; use HDS by manager."),
     ("HDS", "13F manager holdings", "EQUITY", 0, G_, "V", "sec", "A manager's disclosed US long positions and change on the prior quarter.", "Filed up to 45 days after quarter end; excludes shorts and most non-US holdings."),
     ("INS", "Insider transactions", "EQUITY", 1, E_, "V", "sec", "Form 4 purchases and sales.", "", "I"),
-    ("SPLC", "Supply chain", "EQUITY", 1, E_, "L", "-", "Customer and supplier relationships.", "Relationship data is proprietary. FIL full-text search of 10-K concentration disclosures is the public route."),
+    ("SPLC", "Supply chain", "EQUITY", 1, E_, "U", "sec", "Map of customers and suppliers, each line backed by a sentence in an annual report.", "Only relationships that a US annual report names. Private and most foreign companies are absent."),
     ("FIL", "Filings browser", "EQUITY", 1, E_, "V", "sec", "All EDGAR filings, filterable by form.", "", "I"),
     ("FDIF", "Filing change detector", "EQUITY", 1, E_, "U", "sec", "Sentences added to and removed from risk factors or MD&A between the two latest 10-Ks.", "", "I"),
     ("EQS", "Equity screener", "EQUITY", 0, G_, "V", "ghdata", "Boolean and formula screening with ranking, presets and saved screens.", "S&P 500, last fiscal year. Price-based fields need a price source."),
@@ -53,7 +53,7 @@ _R = [
     # news
     ("TOP", "Top news", "NEWS", 0, G_, "U", "rss, sec", "Latest items from official feeds."),
     ("N", "News search", "NEWS", 0, G_, "U", "rss, sec", "Search the local archive."),
-    ("CN", "Company news", "NEWS", 1, E_, "U", "sec, rss", "Filings and matched feed items for one issuer."),
+    ("CN", "Company news", "NEWS", 1, E_, "U", "sec, tradingview", "Filings and current headlines for one issuer."),
     ("CATS", "Catalyst scanner", "NEWS", 0, G_, "U", "rss, sec", "New items scored by category, direction, confidence and conflicting signals.", "Rule-based classification; accuracy is not yet measured on a labelled set.", "I"),
     ("EVTS", "Event study", "NEWS", 1, G_, "V", "prices", "Abnormal return around dates you supply, with significance.", "", "I"),
     # macro
@@ -121,7 +121,7 @@ _R = [
     ("HELP", "Help", "UTILITY", 0, G_, "V", "-", "Documentation for any function."),
 ]
 FNS: dict[str, Fn] = {r[0]: Fn(r[0], r[1], r[2], bool(r[3]), *r[4:8], *(r[8:])) for r in _R}
-ALIASES = {"CF": "FIL", "HELPDESK": "HELP", "BLOTTER": "TRD", "SCREEN": "EQS", "WACC": "DCF", "QUIT": "MENU", "NEWS": "TOP", "CALENDAR": "ECO", "WATCH": "W", "IB": "MSG", "GPO": "GP", "SETTINGS": "SET"}
+ALIASES = {"CF": "FIL", "HELPDESK": "HELP", "BLOTTER": "TRD", "SCREEN": "EQS", "WACC": "DCF", "QUIT": "MENU", "NEWS": "TOP", "CALENDAR": "ECO", "WATCH": "W", "IB": "MSG", "GPO": "GP", "SETTINGS": "SET", "MAP": "SPLC", "SUPPLY": "SPLC"}
 # Documented industry functions known about but not built: kept so parity is measured against a real denominator.
 BACKLOG = [("MOST", "Most active securities", "L"), ("IMAP", "Intraday sector heatmap", "L"), ("TSOX", "Fixed income order entry", "X"), ("EMSX", "Equity execution management", "X"), ("ALLQ", "Dealer bond quotes", "X"),
            ("DDIS", "Debt maturity distribution", "N"), ("CAST", "Capital structure", "N"), ("MGMT", "Management profiles", "N"), ("ESG", "Sustainability scores", "L"), ("NI", "News by topic", "N"), ("EVT", "Corporate events calendar", "N"),

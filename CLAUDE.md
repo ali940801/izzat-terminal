@@ -17,7 +17,7 @@ Read `docs/DEVELOPMENT_STATUS.md` then `docs/NEXT_STEPS.md`. Resume; do not rest
 ./start.sh                                   # run it: http://127.0.0.1:8400
 cd backend && python -m pytest -q tests      # about 35 s; reuses cached public data in data/ if present
 cd frontend && npm run build                 # type-check and build
-node e2e/run.cjs --shots shots               # 18 browser workflows; needs Playwright
+node e2e/run.cjs --shots shots               # 20 browser workflows; needs Playwright
 python scripts/gen_docs.py                   # registry and parity documents
 python scripts/measure.py                    # timings against a running server
 ```

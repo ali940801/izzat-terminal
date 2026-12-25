@@ -1,6 +1,6 @@
 # Development status
 
-Version 0.1.0, checkpoint of 2026-12-25. Everything described here is committed and the tests pass.
+Version 0.2.0, checkpoint of 2026-12-25. Everything described here is committed and the tests pass.
 
 | Measure | Value | How it is measured |
 |---|---|---|
@@ -9,7 +9,7 @@ Version 0.1.0, checkpoint of 2026-12-25. Everything described here is committed 
 | Visual checklist | 6 of 7 traits | `VISUAL_FIDELITY.md` |
 | Data coverage | 5 of 13 providers checked against the live service | `DATA_SOURCES.md` |
 | Calculation accuracy | 149 of 150 fundamentals fields within 0.5% of a second compilation; bonds, swaps, CDS and options match QuantLib | `TEST_RESULTS.md` |
-| Tests | 159 automated, 18 browser workflows, all passing | `TEST_RESULTS.md`. Line coverage was not measured |
+| Tests | 177 automated, 20 browser workflows, all passing | `TEST_RESULTS.md`. Line coverage was not measured |
 | Reliability | Outage, rate limit, stale copy, restart and reconnect tested | No long soak test has been run |
 | Performance | `TEST_RESULTS.md` | One user, one machine |
 

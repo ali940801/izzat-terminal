@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { api, fmt, type Source } from './api'
+import { Embed } from './blocks'
 import { INK, PAL, axisFmt, dlab, minmax, scale, setup, ticks, timeTicks, useSize } from './chart'
 
 type Data = { id: string; name: string; ccy: string; bars: number[][]; ind: Record<string, (number | null)[][]>; source: Source; vs: { id: string; t: number[]; c: number[] }[] }
@@ -10,7 +11,7 @@ const OC: Record<string, string> = { SMA20: PAL.a, SMA50: PAL.b, SMA200: PAL.e, 
 
 export function PriceChart({ sec, intraday, params, setParams, onSource, live }: { sec: string; intraday: boolean; params: any; setParams: (p: any) => void; onSource: (s: Source[], w: string[]) => void; live?: any }) {
   const p = { iv: intraday ? '5m' : '1d', rng: intraday ? '3D' : '1Y', sty: 'CANDLE', ov: intraday ? 'VWAP' : 'SMA50', sub: '', vs: '', log: false, ...params }
-  const [d, setD] = useState<Data | null>(null), [err, setErr] = useState<any>(null), [busy, setBusy] = useState(false)
+  const [tv, setTv] = useState(''), [d, setD] = useState<Data | null>(null), [err, setErr] = useState<any>(null), [busy, setBusy] = useState(false)
   const [tool, setTool] = useState(''), [vsText, setVs] = useState(p.vs)
   const [box, sz] = useSize<HTMLDivElement>(), cv = useRef<HTMLCanvasElement>(null)
   const [view, setView] = useState<[number, number] | null>(null), [hov, setHov] = useState<{ x: number; y: number } | null>(null)
@@ -22,7 +23,7 @@ export function PriceChart({ sec, intraday, params, setParams, onSource, live }:
   useEffect(() => {
     const ac = new AbortController(); setBusy(true); setErr(null)
     api(`/api/bars?sec=${encodeURIComponent(sec)}&iv=${iv}&days=${days}&agg=${agg}&ind=${[p.ov, p.sub].filter(Boolean).join(',')}&vs=${encodeURIComponent(p.vs)}`, undefined, ac.signal)
-      .then(r => { setBusy(false); if (r.unavailable) { setErr(r.unavailable); setD(null); onSource([], []) } else { setD(r); setView(null); onSource([r.source, ...r.vs.map((v: any) => v.source)], []) } })
+      .then(r => { setBusy(false); setTv(r.tv || ''); if (r.unavailable) { setErr(r.unavailable); setD(null); onSource(r.tv ? [{ source: 'TradingView chart', status: 'DELAYED', asof: '', ingested: '', url: 'https://www.tradingview.com/widget-docs/', note: 'About 15 minutes delayed. Shown by TradingView; not used in any calculation here.', stale: false }] : [], []) } else { setD(r); setView(null); onSource([r.source, ...r.vs.map((v: any) => v.source)], []) } })
       .catch(e => { if (e.name !== 'AbortError') { setBusy(false); setD(null); setErr({ reason: e.message, remedy: '' }) } })
     return () => ac.abort()
   }, [sec, iv, agg, days, p.ov, p.sub, p.vs])
@@ -89,6 +90,7 @@ export function PriceChart({ sec, intraday, params, setParams, onSource, live }:
   const setP = (q: any) => setParams({ ...p, ...q })
   const zoom = (f: number, at = 1) => { const n = i1 - i0, m = Math.max(8, Math.min(N - 1, n * f)), a = Math.max(0, Math.min(N - 1 - m, i0 + (n - m) * at)); setView([a, a + m]) }
   const Pick = ({ l, k, o }: { l: string; k: string; o: string[] }) => <label>{l}<select value={(p as any)[k]} onChange={e => setP({ [k]: e.target.value })}>{o.map(x => <option key={x} value={x}>{x || 'none'}</option>)}</select></label>
+  if (tv && err) return <div className="price"><Embed kind="advanced-chart" symbol={tv} iv={intraday ? '5' : 'D'} /><p className="tvn">Free chart from TradingView, about 15 minutes delayed. Your browser asks TradingView for this ticker. For the terminal's own chart, studies and comparison, add a free key in SET.</p></div>
   return <div className="price">
     <div className="bar">
       <Pick l="Bars" k="iv" o={intraday ? ['1m', '5m', '15m', '1h'] : ['1d', '1W', '1Mo']} /><Pick l="Span" k="rng" o={Object.keys(intraday ? IRNG : RNG)} /><Pick l="Style" k="sty" o={STY} /><Pick l="Overlay" k="ov" o={['', ...OVER]} /><Pick l="Study" k="sub" o={['', ...SUB]} />

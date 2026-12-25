@@ -21,3 +21,14 @@ Fund and ETF analytics, commitments of traders, sum-of-the-parts and precedent d
 
 **Not reproducible**
 Bloomberg's messaging network, dealer quotes, proprietary indices, ratings, estimates and research.
+
+## Supply map (SPLC)
+- It reads sentences by rule. In three blind rounds on 15 companies not used to write the rules (Home Depot, Intel, Nike, RTX, GM, Cisco; AbbVie, Netflix, Honeywell; Target, Merck, GE, Lowe's, Starbucks, Dell), one reader judged 66 of 84 lines right, 79%. Rules were tightened after each round, and that final version has not had a new blind round. Retail and industrial companies did best; drug companies and licensing deals did worst.
+- It finds only what a US annual report states. Private companies, most foreign ones and unnamed customers are missing, and a company with few lines may still have many partners.
+- At most 36 other companies' reports are read per map. It is kept for 7 days. The first map takes 5 to 35 seconds.
+- A share is the seller's own figure; a few are for one segment.
+
+## TradingView widgets
+- The terminal cannot read their prices, so alerts, studies, comparison, backtests and Excel for US shares still need a free key.
+- Company stories are only the larger ones, often one per quarter; some shares and funds have none.
+- GDELT, a free news index, was tried for company headlines and refused most requests here (HTTP 429), so it was left out.

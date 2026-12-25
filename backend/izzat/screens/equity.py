@@ -9,7 +9,7 @@ import numpy as np
 
 from ..analytics import series as S, valuation as va
 from ..core import BadInput, Unavailable, rows as q_
-from ..providers import ghdata, keyed, macro, market, sec as SEC
+from ..providers import ghdata, keyed, macro, market, sec as SEC, supply
 from . import screener
 from .ui import *
 
@@ -69,7 +69,7 @@ def des(s, p, u):
         prov.append(pr)
         b.append(kv("c", f"Fiscal year to {r['fye']}", [("Revenue", r["rev"], "big"), ("Operating income", r["ebit"], "big"), ("Net income", r["ni"], "big"), ("Diluted EPS", r["eps"], "n2"), ("Operating cash flow", r["cfo"], "big"),
                  ("Total assets", r["assets"], "big"), ("Equity", r["equity"], "big"), ("Net margin", r["net_margin"], "pct1"), ("ROE", r["roe"], "pct1"), ("ROA", r["roa"], "pct1"), ("Diluted shares", r["shares"], "big"), ("10-K filed", r["filed"], "s")]))
-    menu = [{"c": c, "n": n} for c, n in (("FA", "Statements"), ("GP", "Chart"), ("RV", "Peers"), ("DCF", "Valuation"), ("ERN", "Earnings"), ("DVD", "Dividends"), ("FIL", "Filings"), ("INS", "Insiders"), ("CN", "News"), ("RPT", "Report"))]
+    menu = [{"c": c, "n": n} for c, n in (("FA", "Statements"), ("GP", "Chart"), ("SPLC", "Supply map"), ("RV", "Peers"), ("DCF", "Valuation"), ("ERN", "Earnings"), ("DVD", "Dividends"), ("FIL", "Filings"), ("INS", "Insiders"), ("CN", "News"), ("RPT", "Report"))]
     b.append(table("m", "Go to", [col("c", "Code", "s", 7, cmd=s.id + " {c}"), col("n", "Function", "s")], menu, numbered=True))
     return doc('"a b m" auto "c d d" 1fr / 1fr 1.2fr 220px', b, prov, w)
 
@@ -301,7 +301,32 @@ def _nolicence(code, why, alt):
     return f
 
 
-_nolicence("SPLC", "Mapped supplier and customer relationships are proprietary research data", "Public route: 10-K filings disclose customers above 10% of revenue. Open FIL and choose 10-K.")
+
+
+@screen("SPLC")
+def splc(s, p, u):
+    r = supply.chain(cik_of(s), s.sym, s.name, p.b("new", False))
+    known = {x["sym"]: x["name"] for x in q_("SELECT sym,name FROM securities WHERE cls='EQUITY'")}
+    def row(x):
+        t = x["sym"].replace("-", ".") if x["sym"].replace("-", ".") in known else x["sym"]
+        n = known.get(t) if t in known else x["name"]
+        n = supply.ALSO.get(x["sym"], [x["name"]])[0] if n == x["sym"] else supply.short(n)
+        return {**x, "rel": x["rel"].title(), "sym": t, "name": n.title() if n.isupper() and len(n) > 5 else n, "cmd": f"{t} US EQUITY SPLC" if t in known else ""}
+    L = sorted(map(row, r["links"]), key=lambda x: (-(x["share"] or 0), x["by"] != s.sym, x["name"].lower()))
+    if not L and not r["anon"]:
+        raise Unavailable(f"No annual report names a customer or supplier of {s.sym}", "Companies must disclose a customer above 10% of sales, but often without naming it. " + r["miss"], "empty")
+    f = r["own"]
+    side = lambda k: [x for x in L if x["rel"] == k]
+    sup, cus, com = side("Supplier"), side("Customer"), side("Competitor")
+    C = [col("rel", "Is a", "s", 11), col("sym", "Ticker", "s", 8, cmd="{cmd}"), col("name", "Company", "s", 24), col("share", "Share of sales", "pct1"), col("by", "Said by", "s", 9), col("filed", "Filed", "s", 11), col("quote", "Sentence in the annual report", "s"), col("url", "Read", "link", 5)]
+    b = [graph("g", f"Who {supply.short(s.name)} buys from, and who buys from it", {"name": supply.short(s.name), "sym": s.sym}, sup, cus), table("t", f"Evidence: {len(sup)} suppliers, {len(cus)} customers, {len(com)} named competitors", C, sup + cus + [{"rel": "Unnamed", "by": s.sym, "filed": f.get("filed", ""), "quote": a, "url": f.get("url", "")} for a in r["anon"]] + com)]
+    w = ["Read by rule from annual reports, so it is incomplete, and about 2 lines in 10 misread the sentence. Check the evidence before relying on one. Private and most foreign companies do not appear."]
+    if r["miss"]:
+        w.append(r["miss"] + ". Open the screen again to retry.")
+    pr = Prov("SEC EDGAR 10-K text and full-text search", "FILING", f.get("filed", ""), datetime.fromtimestamp(r["at"], timezone.utc).isoformat(timespec="seconds"), f.get("url", ""), "Share of sales is the seller's own figure from its latest report; a few are for one segment")
+    return doc('"g" 3fr "t" minmax(5em,1fr) / 1fr', b, [pr], w)
+
+
 _nolicence("CRPR", "Credit ratings are licensed by the rating agencies", "Issuers often state their own ratings in the 10-K liquidity section: open FDIF and choose MD&A.")
 _nolicence("SRCH", "Corporate and municipal bond reference data is licensed", "Analyse any bond by typing its terms in YAS, CALL or FIW.")
 _nolicence("ECFC", "Consensus economic forecasts are proprietary survey data", "ECST shows actual releases; WIRP and FWCV show market-implied paths.")

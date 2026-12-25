@@ -82,6 +82,17 @@ test('keyboard: help, history, layout cycle', async () => {
   const n = await page.locator('.win').count(); await page.keyboard.press('F7'); await page.waitForFunction(n => document.querySelectorAll('.win').length !== n, n); for (let i = 0; i < 3; i++) await page.keyboard.press('F7'); assert.equal(await page.locator('.win').count(), n)
 })
 test('detached window keeps its screen', async () => { const p = ctx.waitForEvent('page'); await page.keyboard.press('Control+1'); await page.keyboard.press('F10'); const q = await p; await q.waitForSelector('.win'); assert.equal(await q.locator('.win').count(), 1); assert.equal(await q.locator('.code').innerText(), 'CMDY'); await q.close() })
+test('supply map: lines, evidence on hover, click opens that company, F3 returns', async () => {
+  const L = (sym, name, rel, share) => ({ rel, sym, name, share, quote: `Sentence about ${name}.`, n: 1, by: sym, filed: '2026-02-01', form: '10-K', url: 'https://www.sec.gov/x' })
+  const put = (cik, links) => require('child_process').execFileSync(PY, ['-c', 'import sqlite3,sys;c=sqlite3.connect(sys.argv[1],timeout=20);c.execute("INSERT OR REPLACE INTO kv VALUES(?,?,?)",("_shared","chain3:"+sys.argv[2],sys.argv[3]));c.commit()', path.join(tmp, 'izzat.db'), cik, JSON.stringify({ at: Date.now() / 1000, links, anon: ['One customer was 12% of sales.'], own: { filed: '2026-02-01', url: 'https://www.sec.gov/y' }, seen: 2, miss: '' })])
+  put('0000104169', [L('PG', 'Procter & Gamble', 'SUPPLIER', .16), L('KMB', 'Kimberly-Clark', 'SUPPLIER', .16), L('TGT', 'Target', 'COMPETITOR', null)]); put('0000080424', [L('WMT', 'Walmart', 'CUSTOMER', .16)])
+  await go('WMT US EQUITY SPLC', 1); await page.waitForFunction(() => document.querySelectorAll('.graph .ln').length === 2); const n = win(1).locator('.nd').filter({ hasText: 'PG' }); await n.hover(); await shows(1, /PG wrote in its annual report.*Sentence about Procter/)
+  await shot('supply-map'); await n.click(); await page.waitForFunction(() => /PG US EQUITY/.test(document.querySelector('.win header').textContent) && document.querySelectorAll('.graph .nd.r').length === 1); await page.keyboard.press('F3'); await page.waitForFunction(() => /WMT US EQUITY/.test(document.querySelector('.win header').textContent))
+})
+test('US share chart without a key shows the labelled TradingView widget', async () => {
+  await page.route('https://www.tradingview-widget.com/**', r => r.fulfill({ contentType: 'text/html', body: '<p>widget</p>' })); await go('AAPL US EQUITY GP', 2); const f = win(2).locator('iframe'); await f.waitFor(); assert.match(await f.getAttribute('src'), /advanced-chart.*NASDAQ%3AAAPL/); await shows(2, /15 minutes delayed/); await shows(2, /AAPL chart by TradingView/)
+  await go('AAPL CN', 2); assert.match(await win(2).locator('iframe').getAttribute('src'), /timeline\/\?symbol=NASDAQ%3AAAPL/); await go('WTI COMDTY GP', 2); await win(2).locator('canvas').waitFor(); assert.equal(await win(2).locator('iframe').count(), 0)
+})
 test('restart: workspace and portfolio survive, connection recovers', async () => {
   await go('FXST', 1); await go('WTI COMDTY GP', 2); await page.waitForTimeout(1500); await stop(); await page.waitForFunction(() => /RECONNECTING/.test(document.body.innerText), null, { timeout: 15000 }); await start()
   await page.waitForFunction(() => /● CONNECTED/.test(document.body.innerText), null, { timeout: 40000 }); await page.reload(); await page.waitForSelector('.win'); await settle(1)

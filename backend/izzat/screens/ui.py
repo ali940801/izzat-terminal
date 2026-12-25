@@ -98,6 +98,16 @@ def form(area, title, fields, post="", submit="Run", **o):
     return {"type": "form", "area": area, "title": title, "fields": fields, "post": post, "submit": submit, **o}
 
 
+def embed(area, title, kind, symbol, **o):
+    """A free TradingView widget, shown as published with its attribution. Its data never enters the terminal."""
+    return {"type": "embed", "area": area, "title": title, "kind": kind, "symbol": symbol, **o}
+
+
+def graph(area, title, centre, left, right, **o):
+    """Relationship map: nodes {name, sym, share, quote, by, filed, cmd, url} on each side of one company."""
+    return {"type": "graph", "area": area, "title": title, "centre": centre, "left": left, "right": right, **o}
+
+
 def heat(area, title, rlab, clab, vals, f="pct1", scale=None, **o):
     return {"type": "heat", "area": area, "title": title, "rows": rlab, "cols": clab, "vals": vals, "f": f, "scale": scale, **o}
 
