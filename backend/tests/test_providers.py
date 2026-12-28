@@ -108,6 +108,7 @@ def test_conflicting_signals_lower_confidence():
 
 
 def test_deribit_units(net):
+    http.db().execute("DELETE FROM http_cache WHERE key LIKE 'deribit|%'")       # another test may have stored a live answer
     net[0]["deribit"] = {"result": [{"instrument_name": "BTC-28MAR25-100000-C", "underlying_price": 90000, "bid_price": .01, "ask_price": None, "mark_price": .02, "mark_iv": 55, "open_interest": 3, "volume": 1}]}
     c = keyed.deribit_chain("BTC")[0][0]
     assert c["bid"] == 900 and c["ask"] is None and c["iv"] == .55 and c["expiry"] == "2025-03-28"

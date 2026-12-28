@@ -2,6 +2,7 @@
 import csv
 import io
 import math
+import time
 
 import numpy as np
 import pytest
@@ -11,7 +12,11 @@ from izzat.providers.market import resolve
 
 
 def scr(c, fn, sec="", **p):
-    j = c.post("/api/screen", json={"fn": fn, "sec": sec, "params": p}).json()
+    for pause in (5, 15, 0):        # these tests read real public files: wait out a short outage, then fail as usual
+        j = c.post("/api/screen", json={"fn": fn, "sec": sec, "params": p}).json()
+        if j.get("unavailable", {}).get("kind") != "outage":
+            break
+        time.sleep(pause)
     assert "blocks" in j, j
     return {b["area"]: b for b in j["blocks"]}
 
